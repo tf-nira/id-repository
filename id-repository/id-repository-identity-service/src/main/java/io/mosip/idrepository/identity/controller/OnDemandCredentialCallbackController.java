@@ -49,7 +49,7 @@ public class OnDemandCredentialCallbackController {
         onDemandCredentialService.issueCredential(eventModel.getEvent().getData());
     }
     
-    @PreAuthorize("hasAnyRole(@authorizedRoles.getReissuecredential())")
+    @PreAuthorize("hasAnyRole(@authorizedRoles.getGetidvidid())")
     @SuppressWarnings("unchecked")
     @PostMapping(path = "/callback/reissue_credential/{nin}")
     @Operation(summary = "reissueCredential", description = "issueCredential", tags = {
