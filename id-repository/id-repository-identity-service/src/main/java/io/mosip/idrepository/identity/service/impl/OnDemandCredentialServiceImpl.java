@@ -121,6 +121,42 @@ public class OnDemandCredentialServiceImpl implements OnDemandCredentialService 
             mosipLogger.error("Error while issuing credential: " + e.getMessage());
         }
     }
+    
+    @Override
+    public void reissueCredentialFromNIN(String nin) {
+    	 mosipLogger.info("Provided nin {}", nin);
+
+         try {
+             String uin = null;
+                 mosipLogger.info("Fetching uin from nin");
+                 IdResponseDTO response = idRepoService.retrieveIdentity(nin, IdType.HANDLE, "metadata", null);
+                 if(!"DEACTIVATED".equalsIgnoreCase(response.getResponse().getStatus())) {
+                     ObjectMapper mapper = new ObjectMapper();
+                     Map<String, Object> map = mapper.convertValue(response.getResponse().getIdentity(), Map.class);
+                     uin = (String) map.get("UIN");
+                 } else {
+                     mosipLogger.error("NIN/UIN status is deactivated");
+                 }
+
+             if (uin == null) {
+                 mosipLogger.error("Uin not available, issuance failed");
+                 return;
+             }
+
+             mosipLogger.info("Notifying credential service for issuance");
+
+             credentialServiceManager.notifyUinCredential(uin, null, null,
+                     false, null,
+                     uinHashSaltRepo::retrieveSaltById, credentialStatusManager::credentialRequestResponseConsumer,
+                     null, new ArrayList<>(), null);
+
+             mosipLogger.info("Notified credential service");
+         } catch (IdRepoAppException e) {
+             mosipLogger.error("Error while fetching uin from the nin: " + e.getMessage());
+         } catch (Exception e) {
+             mosipLogger.error("Error while issuing credential: " + e.getMessage());
+         }
+    }
 
     private String decryptId(String encryptedId) throws Exception {
         PrivateKeyEntry key = loadP12();

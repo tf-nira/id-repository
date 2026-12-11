@@ -5,6 +5,8 @@ import static io.mosip.idrepository.core.constant.IdRepoConstants.CREDENTIAL_EVE
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -46,4 +48,25 @@ public class OnDemandCredentialCallbackController {
         mosipLogger.info("Even received: " + eventModel.getEvent().getId());
         onDemandCredentialService.issueCredential(eventModel.getEvent().getData());
     }
+    
+    @PreAuthorize("hasAnyRole(@authorizedRoles.getReissuecredential())")
+    @SuppressWarnings("unchecked")
+    @PostMapping(path = "/callback/reissue_credential/{nin}")
+    @Operation(summary = "reissueCredential", description = "issueCredential", tags = {
+            "id-repo-ondemand-credential-callback-controller" })
+    @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Request authenticated successfully"),
+            @ApiResponse(responseCode = "201", description = "Created", content = @Content(schema = @Schema(hidden = true))),
+            @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(schema = @Schema(hidden = true))),
+            @ApiResponse(responseCode = "403", description = "Forbidden", content = @Content(schema = @Schema(hidden = true))),
+            @ApiResponse(responseCode = "404", description = "Not Found", content = @Content(schema = @Schema(hidden = true))) })
+   public void reissueCredential(@PathVariable ("nin") String nin) {
+        mosipLogger.info("Nin received " + nin);
+        onDemandCredentialService.reissueCredentialFromNIN(nin);
+    }
+    
+    
 }
+
+
+
+
