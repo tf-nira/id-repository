@@ -49,7 +49,7 @@ public class OnDemandCredentialCallbackController {
     }
     
     @SuppressWarnings("unchecked")
-    @PostMapping(path = "/callback/reissue_credential/{nin}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(path = "/callback/reissue_credential/{nin}")
     @Operation(summary = "reissueCredential", description = "issueCredential", tags = {
             "id-repo-ondemand-credential-callback-controller" })
     @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Request authenticated successfully"),
