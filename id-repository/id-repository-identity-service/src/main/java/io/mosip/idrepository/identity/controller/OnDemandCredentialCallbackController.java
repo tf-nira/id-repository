@@ -51,8 +51,8 @@ public class OnDemandCredentialCallbackController {
     
     @PreAuthorize("hasAnyRole(@authorizedRoles.getReissuecredential())")
     @SuppressWarnings("unchecked")
-    @PostMapping(path = "/callback/reissue_credential/{nin}")
-    @Operation(summary = "reissueCredential", description = "issueCredential", tags = {
+    @PostMapping(path = "/reissue_credential/{nin}")
+    @Operation(summary = "reissueCredential", description = "reissueCredential", tags = {
             "id-repo-ondemand-credential-callback-controller" })
     @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Request authenticated successfully"),
             @ApiResponse(responseCode = "201", description = "Created", content = @Content(schema = @Schema(hidden = true))),
