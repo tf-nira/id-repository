@@ -1109,9 +1109,9 @@ public class IdRepoServiceImpl implements IdRepoService<IdRequestDTO, Uin> {
 			credStatus.setIndividualId(enryptedUin);
 			credStatus.setIndividualIdHash(uinHash);
 			credStatus.setPartnerId(dummyPartner.getDummyOLVPartnerId());
-			credStatus.setStatus(uinStatus.contentEquals(activeStatus) ? CredentialRequestStatusLifecycle.NEW.toString()
+			credStatus.setStatus(isActiveStatus(uinStatus) ? CredentialRequestStatusLifecycle.NEW.toString()
 					: CredentialRequestStatusLifecycle.DELETED.toString());
-			credStatus.setIdExpiryTimestamp(uinStatus.contentEquals(activeStatus) ? null : expiryTimestamp);
+			credStatus.setIdExpiryTimestamp(isActiveStatus(uinStatus) ? null : expiryTimestamp);
 			credStatus.setCreatedBy(IdRepoSecurityManager.getUser());
 			credStatus.setCrDTimes(DateUtils.getUTCCurrentDateTime());
 			if(enableConventionBasedId && (requestId != null)) {
