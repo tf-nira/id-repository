@@ -213,14 +213,14 @@ public class CredentialServiceManager {
 				partnerIds = partnerServiceManager.getOLVPartnerIds();
 			}
 
-			if ((status != null && isUpdate) && (!ACTIVATED.equals(status) || expiryTimestamp != null)) {
+			if ((status != null && isUpdate) && (!isActiveStatus(status) || expiryTimestamp != null)) {
 				// Event to be sent to IDA for deactivation/blocked uin state
 				sendUINEventToIDA(uin, expiryTimestamp, status, vidInfoDtos, getHandles(uin, saltRetreivalFunction), partnerIds, txnId,
 						id -> securityManager.getIdHashWithSaltModuloByPlainIdHash(id, saltRetreivalFunction), idaEventModelConsumer);
 			} else {
 				// For create uin, or update uin with null expiry (active status), send event to
 				// credential service.
-				sendUinEventsToCredService(uin, expiryTimestamp, isUpdate, vidInfoDtos, getHandles(uin, saltRetreivalFunction), partnerIds,
+				sendUinEventsToCredService(uin, expiryTimestamp, status, isUpdate, vidInfoDtos, getHandles(uin, saltRetreivalFunction), partnerIds,
 						saltRetreivalFunction, credentialRequestResponseConsumer,requestId);
 			}
 
@@ -228,6 +228,10 @@ public class CredentialServiceManager {
 			mosipLogger.error(IdRepoSecurityManager.getUser(), this.getClass().getCanonicalName(), NOTIFY,
 					e.getMessage());
 		}
+	}
+
+	private boolean isActiveStatus(String status) {
+		return ACTIVATED.equals(status) || "STOP_LISTED".equals(status);
 	}
 
 	/**
@@ -372,20 +376,20 @@ public class CredentialServiceManager {
 											List<VidInfoDTO> vidInfoDtos, List<HandleInfoDTO> handleList, List<String> partnerIds, IntFunction<String> saltRetreivalFunction,
 											BiConsumer<CredentialIssueRequestWrapperDto, Map<String, Object>> credentialRequestResponseConsumer) {
 
-		sendUinEventsToCredService( uin,  expiryTimestamp,  isUpdate,
+		sendUinEventsToCredService( uin,  expiryTimestamp,null,  isUpdate,
 				vidInfoDtos, handleList,  partnerIds,  saltRetreivalFunction,
 				credentialRequestResponseConsumer,null);
 
 	}
 
-	public void sendUinEventsToCredService(String uin, LocalDateTime expiryTimestamp, boolean isUpdate,
+	public void sendUinEventsToCredService(String uin, LocalDateTime expiryTimestamp,String status, boolean isUpdate,
 										   List<VidInfoDTO> vidInfoDtos, List<HandleInfoDTO> handleList, List<String> partnerIds, IntFunction<String> saltRetreivalFunction,
 										   BiConsumer<CredentialIssueRequestWrapperDto, Map<String, Object>> credentialRequestResponseConsumer,String requestId) {
 		List<CredentialIssueRequestDto> eventRequestsList = new ArrayList<>();
 		if(!disableUINBasedCredentialRequest) {
 		eventRequestsList.addAll(partnerIds.stream().map(partnerId -> {
 			String token = tokenIDGenerator.generateTokenID(uin, partnerId);
-			return createCredReqDto(uin, partnerId, expiryTimestamp, null, token,
+			return createCredReqDto(uin, partnerId, expiryTimestamp, status, null, token,
 					securityManager.getIdHashAndAttributesWithSaltModuloByPlainIdHash(uin, saltRetreivalFunction), requestId);
 		}).collect(Collectors.toList()));
 		}
@@ -411,7 +415,7 @@ public class CredentialServiceManager {
 					//Given requestId and the handle value is hashed together to generate a unique requestId for handle credential.
 					//Credential issuance status check systems should generate the handle requestId in the same way to get latest issuance status.
 					//String handleRequestId = requestId.concat(handleInfoDTO.getHandle());
-					return createCredReqDto(handleInfoDTO.getHandle(), partnerId, null, null,
+					return createCredReqDto(handleInfoDTO.getHandle(), partnerId, null, status, null,
 							token, handleInfoDTO.getAdditionalData(),
 							null);
 				});
@@ -525,10 +529,10 @@ public class CredentialServiceManager {
 	public CredentialIssueRequestDto createCredReqDto(String id, String partnerId, LocalDateTime expiryTimestamp,
 													  Integer transactionLimit, String token, Map<? extends String, ? extends Object> idHashAttributes
 	) {
-		return createCredReqDto(id,partnerId,expiryTimestamp,transactionLimit,token,idHashAttributes,null);
+		return createCredReqDto(id,partnerId,expiryTimestamp,null,transactionLimit,token,idHashAttributes,null);
 	}
 
-	public CredentialIssueRequestDto createCredReqDto(String id, String partnerId, LocalDateTime expiryTimestamp,
+	public CredentialIssueRequestDto createCredReqDto(String id, String partnerId, LocalDateTime expiryTimestamp,String uinStatus,
 													  Integer transactionLimit, String token, Map<? extends String, ? extends Object> idHashAttributes,String requestId
 	) {
 		Map<String, Object> data = new HashMap<>();
@@ -537,6 +541,7 @@ public class CredentialServiceManager {
 				Optional.ofNullable(expiryTimestamp).map(DateUtils::formatToISOString).orElse(null));
 		data.put(IdRepoConstants.TRANSACTION_LIMIT, transactionLimit);
 		data.put(IdRepoConstants.TOKEN, token);
+		data.put("uinStatus", uinStatus);
 
 		CredentialIssueRequestDto credentialIssueRequestDto = new CredentialIssueRequestDto();
 		credentialIssueRequestDto.setId(id);
@@ -565,7 +570,7 @@ public class CredentialServiceManager {
 						Predicate<? super CredentialIssueRequestDto> additionalPredicate = additionalFilterCondition == null ? t -> true: additionalFilterCondition;
 						return partnerIds.stream()
 								.filter(skipExistingCredentialsForPartnersCondition.negate())
-								.map(partnerId -> createCredReqDto(entity.getIndividualId(), partnerId, entity.getIdExpiryTimestamp(),
+								.map(partnerId -> createCredReqDto(entity.getIndividualId(), partnerId, entity.getIdExpiryTimestamp(),null,
 										entity.getIdTransactionLimit(), entity.getTokenId(),
 										securityManager.getIdHashAndAttributesWithSaltModuloByPlainIdHash(entity.getIndividualId(), saltRetreivalFunction),requestId))
 								.filter(additionalPredicate);

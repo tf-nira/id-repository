@@ -1083,12 +1083,16 @@ public class IdRepoServiceImpl implements IdRepoService<IdRequestDTO, Uin> {
 		}
 	}
 
+	private boolean isActiveStatus(String status) {
+		return activeStatus.equals(status) || "STOP_LISTED".equals(status);
+	}
 
 	private void issueCredential(String enryptedUin, String uinHash, String uinStatus, LocalDateTime expiryTimestamp, String requestId) {
 		List<CredentialRequestStatus> credStatusList = credRequestRepo.findByIndividualIdHash(uinHash);
-		if (!credStatusList.isEmpty() && uinStatus.contentEquals(activeStatus)) {
+		if (!credStatusList.isEmpty() && isActiveStatus(uinStatus)) {
 			credStatusList.forEach(credStatus -> {
 				credStatus.setStatus(CredentialRequestStatusLifecycle.NEW.toString());
+				credStatus.setIdentityStatus(uinStatus);
 				credStatus.setUpdatedBy(IdRepoSecurityManager.getUser());
 				credStatus.setUpdDTimes(DateUtils.getUTCCurrentDateTime());
 				credRequestRepo.save(credStatus);

@@ -191,7 +191,7 @@ public class CredentialServiceManagerTest {
 		List<String> partnerIds = new ArrayList<String>();
 		partnerIds.add(txnId);
 		String requestId = "123465";
-		credentialServiceManager.sendUinEventsToCredService(uin, expiryTimestamp, isUpdate, vidInfoDtos,handleInfoDtos,partnerIds,
+		credentialServiceManager.sendUinEventsToCredService(uin, expiryTimestamp,null, isUpdate, vidInfoDtos,handleInfoDtos,partnerIds,
 				saltRetreivalFunction, credentialRequestResponseConsumer, requestId);
 
 	}
@@ -269,7 +269,7 @@ public class CredentialServiceManagerTest {
 		idHashAttributes.put("attribute1", "value1");
 		idHashAttributes.put("attribute2", "value2");
 		String requestId = "789";
-		CredentialIssueRequestDto result = credentialServiceManager.createCredReqDto(id, partnerId, expiryTimestamp,
+		CredentialIssueRequestDto result = credentialServiceManager.createCredReqDto(id, partnerId, expiryTimestamp, null,
 				transactionLimit, token, idHashAttributes, requestId);
 
 		assertEquals(id, result.getId());
