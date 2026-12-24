@@ -1111,6 +1111,7 @@ public class IdRepoServiceImpl implements IdRepoService<IdRequestDTO, Uin> {
 			credStatus.setPartnerId(dummyPartner.getDummyOLVPartnerId());
 			credStatus.setStatus(isActiveStatus(uinStatus) ? CredentialRequestStatusLifecycle.NEW.toString()
 					: CredentialRequestStatusLifecycle.DELETED.toString());
+			credStatus.setIdentityStatus(uinStatus);
 			credStatus.setIdExpiryTimestamp(isActiveStatus(uinStatus) ? null : expiryTimestamp);
 			credStatus.setCreatedBy(IdRepoSecurityManager.getUser());
 			credStatus.setCrDTimes(DateUtils.getUTCCurrentDateTime());
