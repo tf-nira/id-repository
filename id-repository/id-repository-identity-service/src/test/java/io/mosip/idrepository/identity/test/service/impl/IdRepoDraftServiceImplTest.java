@@ -33,6 +33,7 @@ import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -246,6 +247,7 @@ public class IdRepoDraftServiceImplTest {
 		restReq.setUri("");
 		when(restBuilder.buildRequest(Mockito.any(), Mockito.any(), Mockito.any())).thenReturn(restReq);
 		ReflectionTestUtils.setField(idRepoServiceImpl, "dobFormat", "dd/MM/yyyy");
+		ReflectionTestUtils.setField(idRepoServiceImpl, "registeredStatus", "ACTIVATED");
 		ReflectionTestUtils.setField(idRepoServiceImpl, "idRepoServiceHelper", idRepoServiceHelper);
 		ReflectionTestUtils.setField(idRepoServiceHelper, "mapper", mapper);
 		ReflectionTestUtils.setField(idRepoServiceHelper, "restBuilder", restBuilder);
@@ -454,6 +456,7 @@ public class IdRepoDraftServiceImplTest {
 				.thenReturn("5B72C3B57A72C6497461289FCA7B1F865ED6FB0596B446FEA1F92AF931A5D4B7");
 		when(uinEncryptSaltRepo.retrieveSaltById(Mockito.anyInt())).thenReturn("1234567");
 		Uin uin = new Uin();
+		uin.setStatusCode("REVERSAL_PENDING");
 		String identityData = IOUtils.toString(
 				this.getClass().getClassLoader().getResourceAsStream("identity-data.json"), StandardCharsets.UTF_8);
 		uin.setUin("2419762130");
@@ -484,6 +487,9 @@ public class IdRepoDraftServiceImplTest {
 		when(uinRepo.findByUinHash(Mockito.any())).thenReturn(uinOpt);
 		IdResponseDTO idresponse = idRepoServiceImpl.createDraft("1234567890", "2419762130");
 		assertNotNull(idresponse);
+		ArgumentCaptor<UinDraft> draftCaptor = ArgumentCaptor.forClass(UinDraft.class);
+		Mockito.verify(uinDraftRepo).save(draftCaptor.capture());
+		assertEquals("REACTIVATION", draftCaptor.getValue().getStatusTargetCode());
 	}
 
 	@Test
@@ -580,6 +586,7 @@ public class IdRepoDraftServiceImplTest {
 		UinDraft draft = new UinDraft();
 		draft.setUinHash("hash");
 		draft.setUin("274390482564");
+		draft.setStatusTargetCode("REACTIVATION");
 		String identityData = IOUtils.toString(
 				this.getClass().getClassLoader().getResourceAsStream("identity-data.json"), StandardCharsets.UTF_8);
 		byte[] Uindata = identityData.getBytes();
@@ -593,6 +600,11 @@ public class IdRepoDraftServiceImplTest {
 		when(uinDraftRepo.findByRegId(Mockito.any())).thenReturn(uinOpt);
 		IdResponseDTO response = idRepoServiceImpl.updateDraft(registrationId, request);
 		assertNotNull(response);
+		assertEquals("ACTIVATED", req.getStatus());
+		assertEquals("ACTIVATED", draft.getStatusTargetCode());
+		IdRequestDTO publishRequest = ReflectionTestUtils.invokeMethod(idRepoServiceImpl, "buildRequest",
+				registrationId, draft);
+		assertEquals("ACTIVATED", publishRequest.getRequest().getStatus());
 	}
 
 	@Test
