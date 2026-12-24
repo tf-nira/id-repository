@@ -485,11 +485,16 @@ public class IdRepoDraftServiceImplTest {
 				.printHexBinary(MessageDigest.getInstance("SHA-256").digest(identityData.getBytes())).toUpperCase());
 		Optional<Uin> uinOpt = Optional.of(uin);
 		when(uinRepo.findByUinHash(Mockito.any())).thenReturn(uinOpt);
-		IdResponseDTO idresponse = idRepoServiceImpl.createDraft("1234567890", "2419762130");
+		IdResponseDTO idresponse = idRepoServiceImpl.createDraft("1234567890", "2419762130",
+				"REVERSAL_REQUESTED");
 		assertNotNull(idresponse);
+		IdResponseDTO changeParticularsResponse = idRepoServiceImpl.createDraft("1234567891", "2419762130",
+				null);
+		assertNotNull(changeParticularsResponse);
 		ArgumentCaptor<UinDraft> draftCaptor = ArgumentCaptor.forClass(UinDraft.class);
-		Mockito.verify(uinDraftRepo).save(draftCaptor.capture());
-		assertEquals("REACTIVATION", draftCaptor.getValue().getStatusTargetCode());
+		Mockito.verify(uinDraftRepo, Mockito.times(2)).save(draftCaptor.capture());
+		assertEquals("ACTIVATED", draftCaptor.getAllValues().get(0).getStatusTargetCode());
+		assertNull(draftCaptor.getAllValues().get(1).getStatusTargetCode());
 	}
 
 	@Test
@@ -586,7 +591,6 @@ public class IdRepoDraftServiceImplTest {
 		UinDraft draft = new UinDraft();
 		draft.setUinHash("hash");
 		draft.setUin("274390482564");
-		draft.setStatusTargetCode("REACTIVATION");
 		String identityData = IOUtils.toString(
 				this.getClass().getClassLoader().getResourceAsStream("identity-data.json"), StandardCharsets.UTF_8);
 		byte[] Uindata = identityData.getBytes();
@@ -594,6 +598,7 @@ public class IdRepoDraftServiceImplTest {
 		req.setIdentity(mapper.readValue(identityData, Object.class));
 		request.setRequest(req);
 		Optional<UinDraft> uinOpt = Optional.of(draft);
+		draft.setStatusTargetCode("ACTIVATED");
 		ReflectionTestUtils.setField(idRepoServiceImpl, "securityManager", securityManager);
 		ReflectionTestUtils.setField(idRepoServiceImpl, "mapper", mapper);
 		ReflectionTestUtils.setField(idRepoServiceImpl, "uinPath", uinPath);
@@ -605,6 +610,28 @@ public class IdRepoDraftServiceImplTest {
 		IdRequestDTO publishRequest = ReflectionTestUtils.invokeMethod(idRepoServiceImpl, "buildRequest",
 				registrationId, draft);
 		assertEquals("ACTIVATED", publishRequest.getRequest().getStatus());
+	}
+
+	@Test
+	public void testChangeOfParticularsDoesNotReactivatePendingUin() throws IdRepoAppException, IOException {
+		when(identityUpdateTracker.findById(any())).thenReturn(Optional.empty());
+		IdRequestDTO request = new IdRequestDTO();
+		RequestDTO req = new RequestDTO();
+		UinDraft draft = new UinDraft();
+		draft.setUinHash("hash");
+		draft.setUin("274390482564");
+		String identityData = IOUtils.toString(
+				this.getClass().getClassLoader().getResourceAsStream("identity-data.json"), StandardCharsets.UTF_8);
+		draft.setUinData(identityData.getBytes());
+		req.setIdentity(mapper.readValue(identityData, Object.class));
+		request.setRequest(req);
+		when(uinDraftRepo.findByRegId(Mockito.any())).thenReturn(Optional.of(draft));
+
+		IdResponseDTO response = idRepoServiceImpl.updateDraft("1234567890", request);
+
+		assertNotNull(response);
+		assertNull(req.getStatus());
+		assertNull(draft.getStatusTargetCode());
 	}
 
 	@Test

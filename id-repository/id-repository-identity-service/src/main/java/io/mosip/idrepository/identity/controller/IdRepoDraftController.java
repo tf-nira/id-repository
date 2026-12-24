@@ -101,10 +101,14 @@ public class IdRepoDraftController {
 			@ApiResponse(responseCode = "403", description = "Forbidden" ,content = @Content(schema = @Schema(hidden = true))),
 			@ApiResponse(responseCode = "404", description = "Not Found" ,content = @Content(schema = @Schema(hidden = true)))})
 	public ResponseEntity<IdResponseDTO> createDraft(@PathVariable String registrationId,
-			@RequestParam(name = UIN, required = false) @Nullable String uin)
+			@RequestParam(name = UIN, required = false) @Nullable String uin,
+			@RequestBody(required = false) @Nullable IdRequestDTO request)
 			throws IdRepoAppException {
 		try {
-			return new ResponseEntity<>(draftService.createDraft(registrationId, uin), HttpStatus.OK);
+			String statusTargetCode = request != null && request.getRequest() != null
+					? request.getRequest().getStatusTargetCode()
+					: null;
+			return new ResponseEntity<>(draftService.createDraft(registrationId, uin, statusTargetCode), HttpStatus.OK);
 		} catch (IdRepoAppException e) {
 			auditHelper.auditError(AuditModules.ID_REPO_CORE_SERVICE, AuditEvents.CREATE_DRAFT_REQUEST_RESPONSE,
 					registrationId, IdType.ID, e);
