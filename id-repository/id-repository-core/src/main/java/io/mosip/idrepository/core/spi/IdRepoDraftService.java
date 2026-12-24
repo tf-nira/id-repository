@@ -14,6 +14,8 @@ import io.mosip.idrepository.core.exception.IdRepoAppException;
 public interface IdRepoDraftService<REQUEST, RESPONSE> {
 
 	public RESPONSE createDraft(String registrationId, String uin) throws IdRepoAppException;
+
+	public RESPONSE createDraft(String registrationId, String uin, String statusTargetCode) throws IdRepoAppException;
 	
 	public RESPONSE updateDraft(String registrationId, REQUEST request) throws IdRepoAppException;
 	

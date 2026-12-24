@@ -1,5 +1,6 @@
 package io.mosip.idrepository.core.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -18,6 +19,9 @@ public class RequestDTO extends BaseRequestResponseDTO {
 	private String uin;
 	
 	private String nin;
+
+	@JsonProperty("status_target_code")
+	private String statusTargetCode;
 	
 	@Deprecated(since = "1.1.4")
 	private String biometricReferenceId;

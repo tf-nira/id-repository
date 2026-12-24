@@ -167,9 +167,19 @@ public class IdRepoDraftServiceImpl extends IdRepoServiceImpl implements IdRepoD
 	private static final String NIN = "NIN";
 
 	private static final String UIN = "UIN";
+
+	private static final String REVERSAL_PENDING = "REVERSAL_PENDING";
+
+	@Value("${mosip.idrepo.identity.uin-status.registered}")
+	private String registeredStatus;
 	
 	@Override
 	public IdResponseDTO createDraft(String registrationId, String uin) throws IdRepoAppException {
+		return createDraft(registrationId, uin, null);
+	}
+
+	@Override
+	public IdResponseDTO createDraft(String registrationId, String uin, String statusTargetCode) throws IdRepoAppException {
 		try {
 			UinDraft newDraft;
 			if (isForceMergeEnabled || (!super.uinHistoryRepo.existsByRegId(registrationId) && !uinDraftRepo.existsByRegId(registrationId))) {
@@ -184,6 +194,10 @@ public class IdRepoDraftServiceImpl extends IdRepoServiceImpl implements IdRepoD
 					if (uinObjectOptional.isPresent()) {
 						Uin uinObject = uinObjectOptional.get();
 						newDraft = mapper.convertValue(uinObject, UinDraft.class);
+						if (Objects.nonNull(statusTargetCode)
+								&& REVERSAL_PENDING.equals(uinObject.getStatusCode())) {
+							newDraft.setStatusTargetCode(registeredStatus);
+						}
 						updateBiometricAndDocumentDrafts(registrationId, newDraft, uinObject);
 						newDraft.setRegId(registrationId);
 						newDraft.setUin(super.getUinToEncrypt(uin));
@@ -248,6 +262,10 @@ public class IdRepoDraftServiceImpl extends IdRepoServiceImpl implements IdRepoD
 			Optional<UinDraft> uinDraft = uinDraftRepo.findByRegId(registrationId);
 			if (uinDraft.isPresent()) {
 				UinDraft draftToUpdate = uinDraft.get();
+				if (Objects.nonNull(draftToUpdate.getStatusTargetCode())) {
+					request.getRequest().setStatus(registeredStatus);
+					draftToUpdate.setStatusTargetCode(registeredStatus);
+				}
 				if (Objects.isNull(draftToUpdate.getUinData())) {
 					ObjectNode identityObject = mapper.convertValue(request.getRequest().getIdentity(), ObjectNode.class);
 					identityObject.putPOJO(VERIFIED_ATTRIBUTES, request.getRequest().getVerifiedAttributes());
@@ -720,6 +738,9 @@ public class IdRepoDraftServiceImpl extends IdRepoServiceImpl implements IdRepoD
 		IdRequestDTO idRequest = new IdRequestDTO();
 		RequestDTO request = new RequestDTO();
 		request.setRegistrationId(regId);
+		if (Objects.nonNull(draft.getStatusTargetCode())) {
+			request.setStatus(draft.getStatusTargetCode());
+		}
 		Map<String, Object> identityData = convertToObject(draft.getUinData(), Map.class);
 		request.setVerifiedAttributes(
 				mapper.convertValue(identityData.get(VERIFIED_ATTRIBUTES), new TypeReference<List<String>>() {

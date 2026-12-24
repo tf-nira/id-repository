@@ -86,6 +86,10 @@ public class UinDraft implements Persistable<String>, UinInfo, Serializable {
 
 	/** The status code. */
 	private String statusCode;
+
+	/** The target identity status to apply when this draft is published. */
+	@Column(name = "status_target_code")
+	private String statusTargetCode;
 	
 	/** The created by. */
 	@Column(name = "cr_by")

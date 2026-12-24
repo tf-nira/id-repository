@@ -20,6 +20,7 @@ CREATE TABLE idrepo.uin_draft(
 	uin_data bytea,		
 	uin_data_hash character varying (64),			
 	status_code character varying (32) NOT NULL,
+	status_target_code character varying (32),
 	cr_by character varying (256) NOT NULL,		
 	cr_dtimes timestamp NOT NULL,		
 	upd_by	character varying (256),			

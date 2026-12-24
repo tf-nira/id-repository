@@ -33,6 +33,7 @@ import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -246,6 +247,7 @@ public class IdRepoDraftServiceImplTest {
 		restReq.setUri("");
 		when(restBuilder.buildRequest(Mockito.any(), Mockito.any(), Mockito.any())).thenReturn(restReq);
 		ReflectionTestUtils.setField(idRepoServiceImpl, "dobFormat", "dd/MM/yyyy");
+		ReflectionTestUtils.setField(idRepoServiceImpl, "registeredStatus", "ACTIVATED");
 		ReflectionTestUtils.setField(idRepoServiceImpl, "idRepoServiceHelper", idRepoServiceHelper);
 		ReflectionTestUtils.setField(idRepoServiceHelper, "mapper", mapper);
 		ReflectionTestUtils.setField(idRepoServiceHelper, "restBuilder", restBuilder);
@@ -454,6 +456,7 @@ public class IdRepoDraftServiceImplTest {
 				.thenReturn("5B72C3B57A72C6497461289FCA7B1F865ED6FB0596B446FEA1F92AF931A5D4B7");
 		when(uinEncryptSaltRepo.retrieveSaltById(Mockito.anyInt())).thenReturn("1234567");
 		Uin uin = new Uin();
+		uin.setStatusCode("REVERSAL_PENDING");
 		String identityData = IOUtils.toString(
 				this.getClass().getClassLoader().getResourceAsStream("identity-data.json"), StandardCharsets.UTF_8);
 		uin.setUin("2419762130");
@@ -482,8 +485,16 @@ public class IdRepoDraftServiceImplTest {
 				.printHexBinary(MessageDigest.getInstance("SHA-256").digest(identityData.getBytes())).toUpperCase());
 		Optional<Uin> uinOpt = Optional.of(uin);
 		when(uinRepo.findByUinHash(Mockito.any())).thenReturn(uinOpt);
-		IdResponseDTO idresponse = idRepoServiceImpl.createDraft("1234567890", "2419762130");
+		IdResponseDTO idresponse = idRepoServiceImpl.createDraft("1234567890", "2419762130",
+				"REVERSAL_REQUESTED");
 		assertNotNull(idresponse);
+		IdResponseDTO changeParticularsResponse = idRepoServiceImpl.createDraft("1234567891", "2419762130",
+				null);
+		assertNotNull(changeParticularsResponse);
+		ArgumentCaptor<UinDraft> draftCaptor = ArgumentCaptor.forClass(UinDraft.class);
+		Mockito.verify(uinDraftRepo, Mockito.times(2)).save(draftCaptor.capture());
+		assertEquals("ACTIVATED", draftCaptor.getAllValues().get(0).getStatusTargetCode());
+		assertNull(draftCaptor.getAllValues().get(1).getStatusTargetCode());
 	}
 
 	@Test
@@ -587,12 +598,40 @@ public class IdRepoDraftServiceImplTest {
 		req.setIdentity(mapper.readValue(identityData, Object.class));
 		request.setRequest(req);
 		Optional<UinDraft> uinOpt = Optional.of(draft);
+		draft.setStatusTargetCode("ACTIVATED");
 		ReflectionTestUtils.setField(idRepoServiceImpl, "securityManager", securityManager);
 		ReflectionTestUtils.setField(idRepoServiceImpl, "mapper", mapper);
 		ReflectionTestUtils.setField(idRepoServiceImpl, "uinPath", uinPath);
 		when(uinDraftRepo.findByRegId(Mockito.any())).thenReturn(uinOpt);
 		IdResponseDTO response = idRepoServiceImpl.updateDraft(registrationId, request);
 		assertNotNull(response);
+		assertEquals("ACTIVATED", req.getStatus());
+		assertEquals("ACTIVATED", draft.getStatusTargetCode());
+		IdRequestDTO publishRequest = ReflectionTestUtils.invokeMethod(idRepoServiceImpl, "buildRequest",
+				registrationId, draft);
+		assertEquals("ACTIVATED", publishRequest.getRequest().getStatus());
+	}
+
+	@Test
+	public void testChangeOfParticularsDoesNotReactivatePendingUin() throws IdRepoAppException, IOException {
+		when(identityUpdateTracker.findById(any())).thenReturn(Optional.empty());
+		IdRequestDTO request = new IdRequestDTO();
+		RequestDTO req = new RequestDTO();
+		UinDraft draft = new UinDraft();
+		draft.setUinHash("hash");
+		draft.setUin("274390482564");
+		String identityData = IOUtils.toString(
+				this.getClass().getClassLoader().getResourceAsStream("identity-data.json"), StandardCharsets.UTF_8);
+		draft.setUinData(identityData.getBytes());
+		req.setIdentity(mapper.readValue(identityData, Object.class));
+		request.setRequest(req);
+		when(uinDraftRepo.findByRegId(Mockito.any())).thenReturn(Optional.of(draft));
+
+		IdResponseDTO response = idRepoServiceImpl.updateDraft("1234567890", request);
+
+		assertNotNull(response);
+		assertNull(req.getStatus());
+		assertNull(draft.getStatusTargetCode());
 	}
 
 	@Test

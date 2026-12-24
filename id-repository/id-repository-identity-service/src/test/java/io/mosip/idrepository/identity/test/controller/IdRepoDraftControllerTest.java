@@ -81,18 +81,23 @@ public class IdRepoDraftControllerTest {
 	@Test
 	public void testCreateDraft() throws IdRepoAppException {
 		IdResponseDTO responseDTO = new IdResponseDTO();
-		when(draftService.createDraft(any(), any())).thenReturn(responseDTO);
-		ResponseEntity<IdResponseDTO> createDraftResponse = controller.createDraft("", null);
+		IdRequestDTO createRequest = new IdRequestDTO();
+		RequestDTO requestBody = new RequestDTO();
+		requestBody.setStatusTargetCode("ACTIVATED");
+		createRequest.setRequest(requestBody);
+		when(draftService.createDraft(any(), any(), any())).thenReturn(responseDTO);
+		ResponseEntity<IdResponseDTO> createDraftResponse = controller.createDraft("", null, createRequest);
 		assertEquals(HttpStatus.OK, createDraftResponse.getStatusCode());
 		assertEquals(responseDTO, createDraftResponse.getBody());
+		verify(draftService).createDraft("", null, "ACTIVATED");
 	}
 
 	@Test
 	public void testCreateDraftException() throws IdRepoAppException {
-		when(draftService.createDraft(any(), any()))
+		when(draftService.createDraft(any(), any(), any()))
 				.thenThrow(new IdRepoAppException(IdRepoErrorConstants.UNKNOWN_ERROR));
 		try {
-			controller.createDraft("", null);
+			controller.createDraft("", null, null);
 		} catch (IdRepoAppException e) {
 			assertEquals(IdRepoErrorConstants.UNKNOWN_ERROR.getErrorCode(), e.getErrorCode());
 			assertEquals(IdRepoErrorConstants.UNKNOWN_ERROR.getErrorMessage(), e.getErrorText());
