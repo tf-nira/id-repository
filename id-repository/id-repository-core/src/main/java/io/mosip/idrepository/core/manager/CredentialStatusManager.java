@@ -116,13 +116,14 @@ public class CredentialStatusManager {
 
 	public void handleNewOrUpdatedRequests() {
 		try {
-			//String activeStatus = EnvUtil.getUinActiveStatus();
+			String activeStatusEnv = EnvUtil.getUinActiveStatus();
 			List<CredentialRequestStatus> newIssueRequestList = statusRepo
 					.findByStatus(CredentialRequestStatusLifecycle.NEW.toString());
 			for (CredentialRequestStatus credentialRequestStatus : newIssueRequestList) {
 				cancelIssuedRequest(credentialRequestStatus.getRequestId());
 				String idvId = decryptId(credentialRequestStatus.getIndividualId());
-				String activeStatus = credentialRequestStatus.getIdentityStatus();
+				String activeStatus = Objects.requireNonNullElse(
+						credentialRequestStatus.getIdentityStatus(), activeStatusEnv);
 				credManager.notifyUinCredential(idvId, credentialRequestStatus.getIdExpiryTimestamp(), activeStatus,
 						Objects.nonNull(credentialRequestStatus.getUpdatedBy()), null,
 						uinHashSaltRepo::retrieveSaltById, this::credentialRequestResponseConsumer,
