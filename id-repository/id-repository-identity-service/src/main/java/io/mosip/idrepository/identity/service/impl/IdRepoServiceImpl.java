@@ -5,12 +5,7 @@ import static io.mosip.idrepository.core.constant.IdRepoConstants.FILE_FORMAT_AT
 import static io.mosip.idrepository.core.constant.IdRepoConstants.FILE_NAME_ATTRIBUTE;
 import static io.mosip.idrepository.core.constant.IdRepoConstants.SPLITTER;
 import static io.mosip.idrepository.core.constant.IdRepoConstants.UIN_REFID;
-import static io.mosip.idrepository.core.constant.IdRepoErrorConstants.HANDLE_RECORD_EXISTS;
-import static io.mosip.idrepository.core.constant.IdRepoErrorConstants.ID_OBJECT_PROCESSING_FAILED;
-import static io.mosip.idrepository.core.constant.IdRepoErrorConstants.INVALID_INPUT_PARAMETER;
-import static io.mosip.idrepository.core.constant.IdRepoErrorConstants.NO_RECORD_FOUND;
-import static io.mosip.idrepository.core.constant.IdRepoErrorConstants.UNKNOWN_ERROR;
-import static io.mosip.idrepository.core.constant.IdRepoErrorConstants.UPDATE_COUNT_LIMIT_EXCEEDED;
+import static io.mosip.idrepository.core.constant.IdRepoErrorConstants.*;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -219,6 +214,15 @@ public class IdRepoServiceImpl implements IdRepoService<IdRequestDTO, Uin> {
 
 	@Value("${mosip.idrepo.identity.uin-status.registered}")
 	private String activeStatus;
+
+	@Value("${mosip.idrepo.identity.uin-status.stoplisted:STOP_LISTED}")
+	private String stopListedStatus;
+
+	@Value("${mosip.idrepo.identity.uin-status.reversalPending:REVERSAL_PENDING}")
+	private String reversalPendingStatus;
+
+	@Value("${mosip.idrepo.identity.uin-status.deactivated:DEACTIVATED}")
+	private String deactivatedStatus;
 
 	
 	@Autowired
@@ -598,6 +602,10 @@ public class IdRepoServiceImpl implements IdRepoService<IdRequestDTO, Uin> {
 			uinObject.setRegId(request.getRequest().getRegistrationId());
 			if (Objects.nonNull(request.getRequest().getStatus())
 					&& !StringUtils.equals(uinObject.getStatusCode(), request.getRequest().getStatus())) {
+				if (reversalPendingStatus.equals(request.getRequest().getStatus())
+						&& !deactivatedStatus.equals(uinObject.getStatusCode())) {
+					throw new IdRepoAppException(INVALID_STATUS_UPDATE);
+				}
 				uinObject.setStatusCode(request.getRequest().getStatus());
 				uinObject.setUpdatedBy(IdRepoSecurityManager.getUser());
 				uinObject.setUpdatedDateTime(DateUtils.getUTCCurrentDateTime());
@@ -654,8 +662,10 @@ public class IdRepoServiceImpl implements IdRepoService<IdRequestDTO, Uin> {
 					DateUtils.getUTCCurrentDateTime(), IdRepoSecurityManager.getUser(),
 					DateUtils.getUTCCurrentDateTime(), false, null, uinObject.getPart1(), uinObject.getPart2(), uinObject.getPart3(), uinObject.getPart4(), uinObject.getRemark()));
 
-			issueCredential(uinObject.getUin(), uinHashWithSalt, uinObject.getStatusCode(),
-					DateUtils.getUTCCurrentDateTime(), uinObject.getRegId());
+			if (!reversalPendingStatus.equals(uinObject.getStatusCode())) {
+				issueCredential(uinObject.getUin(), uinHashWithSalt, uinObject.getStatusCode(),
+						DateUtils.getUTCCurrentDateTime(), uinObject.getRegId());
+			}
 			anonymousProfileHelper.buildAndsaveProfile(false);
 			return uinObject;
 		} catch (JSONException | InvalidJsonException | IOException e) {
@@ -1084,7 +1094,7 @@ public class IdRepoServiceImpl implements IdRepoService<IdRequestDTO, Uin> {
 	}
 
 	private boolean isActiveStatus(String status) {
-		return activeStatus.equals(status) || "STOP_LISTED".equals(status);
+		return activeStatus.equals(status) || stopListedStatus.equals(status);
 	}
 
 	private void issueCredential(String enryptedUin, String uinHash, String uinStatus, LocalDateTime expiryTimestamp, String requestId) {
