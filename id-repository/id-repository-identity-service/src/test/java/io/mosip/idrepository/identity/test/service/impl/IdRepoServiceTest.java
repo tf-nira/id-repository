@@ -1162,6 +1162,9 @@ public class IdRepoServiceTest {
 		ResponseWrapper<AuthTypeStatusEventDTO> eventsResponse = new ResponseWrapper<>();
 		eventsResponse.setResponse(new AuthTypeStatusEventDTO());
 		when(restHelper.requestSync(Mockito.any())).thenReturn(eventsResponse);
+		ReflectionTestUtils.setField(service, "reversalPendingStatus", "REVERSAL_PENDING");
+		ReflectionTestUtils.setField(service, "deactivatedStatus", "DEACTIVATED");
+		ReflectionTestUtils.setField(service, "stopListedStatus", "STOP_LISTED");
 		proxyService.updateIdentity(request, "234").getResponse().equals(obj2);
 	}
 
@@ -1235,6 +1238,8 @@ public class IdRepoServiceTest {
 		ResponseWrapper<AuthTypeStatusEventDTO> eventsResponse = new ResponseWrapper<>();
 		eventsResponse.setResponse(new AuthTypeStatusEventDTO());
 		when(restHelper.requestSync(Mockito.any())).thenReturn(eventsResponse);
+		ReflectionTestUtils.setField(service, "reversalPendingStatus", "REVERSAL_PENDING");
+		ReflectionTestUtils.setField(service, "deactivatedStatus", "DEACTIVATED");
 		ResponseDTO response = proxyService.updateIdentity(request, "234").getResponse();
 		assertEquals(ACTIVATED, response.getStatus());
 	}
@@ -1361,6 +1366,9 @@ public class IdRepoServiceTest {
 		ResponseWrapper<AuthTypeStatusEventDTO> eventsResponse = new ResponseWrapper<>();
 		eventsResponse.setResponse(new AuthTypeStatusEventDTO());
 		when(restHelper.requestSync(Mockito.any())).thenReturn(eventsResponse);
+		ReflectionTestUtils.setField(service, "reversalPendingStatus", "REVERSAL_PENDING");
+		ReflectionTestUtils.setField(service, "deactivatedStatus", "DEACTIVATED");
+		ReflectionTestUtils.setField(service, "stopListedStatus", "STOP_LISTED");
 		IdResponseDTO updateIdentity = proxyService.updateIdentity(request, "12343");
 		assertEquals(status, updateIdentity.getResponse().getStatus());
 	}
@@ -1452,6 +1460,8 @@ public class IdRepoServiceTest {
 		when(restHelper.requestSync(Mockito.any())).thenReturn(
 				mapper.readValue("{\"response\":{\"data\":\"1234\"}}".getBytes(), ObjectNode.class),
 				mapper.readValue("{\"response\":{\"data\":\"1234\"}}".getBytes(), ObjectNode.class), eventsResponse);
+		ReflectionTestUtils.setField(service, "reversalPendingStatus", "REVERSAL_PENDING");
+		ReflectionTestUtils.setField(service, "deactivatedStatus", "DEACTIVATED");
 		IdResponseDTO updateIdentity = proxyService.updateIdentity(request, "1234");
 		assertEquals(ACTIVATED, updateIdentity.getResponse().getStatus());
 	}
@@ -1551,6 +1561,8 @@ public class IdRepoServiceTest {
 		eventsResponse.setResponse(new AuthTypeStatusEventDTO());
 		when(restHelper.requestSync(Mockito.any())).thenReturn(
 				mapper.readValue("{\"response\":{\"data\":\"1234\"}}".getBytes(), ObjectNode.class), eventsResponse);
+		ReflectionTestUtils.setField(service, "reversalPendingStatus", "REVERSAL_PENDING");
+		ReflectionTestUtils.setField(service, "deactivatedStatus", "DEACTIVATED");
 		IdResponseDTO updateIdentity = proxyService.updateIdentity(request, "1234");
 		assertEquals(ACTIVATED, updateIdentity.getResponse().getStatus());
 	}
@@ -1600,6 +1612,8 @@ public class IdRepoServiceTest {
 		eventsResponse.setResponse(new AuthTypeStatusEventDTO());
 		when(restHelper.requestSync(Mockito.any())).thenReturn(
 				mapper.readValue("{\"response\":{\"data\":\"1234\"}}".getBytes(), ObjectNode.class), eventsResponse);
+		ReflectionTestUtils.setField(service, "reversalPendingStatus", "REVERSAL_PENDING");
+		ReflectionTestUtils.setField(service, "deactivatedStatus", "DEACTIVATED");
 		IdResponseDTO updateIdentity = proxyService.updateIdentity(request, "1234");
 		assertEquals(ACTIVATED, updateIdentity.getResponse().getStatus());
 		ArgumentCaptor<CredentialRequestStatus> argCapture = ArgumentCaptor.forClass(CredentialRequestStatus.class);
@@ -1655,6 +1669,9 @@ public class IdRepoServiceTest {
 		eventsResponse.setResponse(new AuthTypeStatusEventDTO());
 		when(restHelper.requestSync(Mockito.any())).thenReturn(
 				mapper.readValue("{\"response\":{\"data\":\"1234\"}}".getBytes(), ObjectNode.class), eventsResponse);
+		ReflectionTestUtils.setField(service, "reversalPendingStatus", "REVERSAL_PENDING");
+		ReflectionTestUtils.setField(service, "deactivatedStatus", "DEACTIVATED");
+		ReflectionTestUtils.setField(service, "stopListedStatus", "STOP_LISTED");
 		IdResponseDTO updateIdentity = proxyService.updateIdentity(request, "1234");
 		assertEquals("DEACTIVATED", updateIdentity.getResponse().getStatus());
 		ArgumentCaptor<CredentialRequestStatus> argCapture = ArgumentCaptor.forClass(CredentialRequestStatus.class);
@@ -1703,6 +1720,8 @@ public class IdRepoServiceTest {
 		eventsResponse.setResponse(new AuthTypeStatusEventDTO());
 		when(restHelper.requestSync(Mockito.any())).thenReturn(
 				mapper.readValue("{\"response\":{\"data\":\"1234\"}}".getBytes(), ObjectNode.class), eventsResponse);
+		ReflectionTestUtils.setField(service, "reversalPendingStatus", "REVERSAL_PENDING");
+		ReflectionTestUtils.setField(service, "deactivatedStatus", "DEACTIVATED");
 		IdResponseDTO updateIdentity = proxyService.updateIdentity(request, "1234");
 		assertEquals(ACTIVATED, updateIdentity.getResponse().getStatus());
 	}
@@ -1856,6 +1875,8 @@ public class IdRepoServiceTest {
 		eventsResponse.setResponse(new AuthTypeStatusEventDTO());
 		when(restHelper.requestSync(Mockito.any())).thenReturn(
 				mapper.readValue("{\"response\":{\"data\":\"1234\"}}".getBytes(), ObjectNode.class), eventsResponse);
+		ReflectionTestUtils.setField(service, "reversalPendingStatus", "REVERSAL_PENDING");
+		ReflectionTestUtils.setField(service, "deactivatedStatus", "DEACTIVATED");
 		IdResponseDTO updateIdentity = proxyService.updateIdentity(request, "1234");
 		assertEquals(ACTIVATED, updateIdentity.getResponse().getStatus());
 	}
@@ -1882,6 +1903,8 @@ public class IdRepoServiceTest {
 				+ IdRepoConstants.FILE_NAME_ATTRIBUTE + "\":\"fileReferenceID\"}}").getBytes());
 		when(identityUpdateTracker.findById(any())).thenReturn(Optional.empty());
 		when(environment.getProperty("mosip.idrepo.identity.uin-status.registered")).thenReturn(ACTIVATED);
+		ReflectionTestUtils.setField(service, "reversalPendingStatus", "REVERSAL_PENDING");
+		ReflectionTestUtils.setField(service, "deactivatedStatus", "DEACTIVATED");
 		when(uinDraftRepo.existsByRegId(Mockito.any())).thenReturn(false);
 		when(uinRepo.existsByUinHash(Mockito.any())).thenReturn(true);
 		when(uinRepo.existsByRegId(Mockito.any())).thenReturn(false);
@@ -2230,6 +2253,9 @@ public class IdRepoServiceTest {
 		ResponseWrapper<AuthTypeStatusEventDTO> eventsResponse = new ResponseWrapper<>();
 		eventsResponse.setResponse(new AuthTypeStatusEventDTO());
 		when(restHelper.requestSync(Mockito.any())).thenReturn(eventsResponse);
+		ReflectionTestUtils.setField(service, "reversalPendingStatus", "REVERSAL_PENDING");
+		ReflectionTestUtils.setField(service, "deactivatedStatus", "DEACTIVATED");
+		ReflectionTestUtils.setField(service, "stopListedStatus", "STOP_LISTED");
 		Uin updatedIdentity = service.updateIdentity(request, "234");
 		List<String> verifiedAttributes = (List<String>) mapper.readValue(updatedIdentity.getUinData(), Map.class)
 				.get("verifiedAttributes");
