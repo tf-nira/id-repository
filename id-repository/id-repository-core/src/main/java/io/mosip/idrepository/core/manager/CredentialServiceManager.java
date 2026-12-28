@@ -135,6 +135,9 @@ public class CredentialServiceManager {
 	@Value("${mosip.idrepo.identity.disable-uin-based-credential-request:false}")
 	private boolean disableUINBasedCredentialRequest;
 
+	@Value("${mosip.idrepo.identity.uin-status.stoplisted:STOP_LISTED}")
+	private String stopListedStatus;
+
 	/** The token ID generator. */
 	@Autowired
 	private TokenIDGenerator tokenIDGenerator;
@@ -231,7 +234,7 @@ public class CredentialServiceManager {
 	}
 
 	private boolean isActiveStatus(String status) {
-		return ACTIVATED.equals(status) || "STOP_LISTED".equals(status);
+		return ACTIVATED.equals(status) || stopListedStatus.equals(status);
 	}
 
 	/**
