@@ -37,6 +37,8 @@ public class CredentialRequestStatus {
 
 	private String status;
 
+	private String identityStatus;
+
 	private Integer idTransactionLimit;
 
 	private LocalDateTime idExpiryTimestamp;

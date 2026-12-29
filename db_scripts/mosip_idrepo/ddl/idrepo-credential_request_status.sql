@@ -28,6 +28,7 @@ CREATE TABLE idrepo.credential_request_status (
 	upd_dtimes timestamp,
 	is_deleted bool DEFAULT false,
 	del_dtimes timestamp,
+	identity_status varchar(36) NULL,
 	CONSTRAINT credential_request_status_pk PRIMARY KEY (individual_id_hash,partner_id)
 
 );

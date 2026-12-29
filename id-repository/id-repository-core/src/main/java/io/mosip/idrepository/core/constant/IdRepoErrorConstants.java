@@ -89,6 +89,8 @@ public enum IdRepoErrorConstants {
 	VID_SERVICE_RETRIEVAL_ERROR("IDR-IDS-010", "Failed to retrieve data from vid service"),
 	
 	UIN_GENERATION_FAILED("IDR-IDS-011","Failed to generate UIN"),
+
+	INVALID_STATUS_UPDATE("IDR-IDS-012", "Invalid status update: Existing NIN status must be DEACTIVATED"),
 	
 	// VID Service
 	

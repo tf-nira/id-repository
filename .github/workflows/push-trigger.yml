@@ -26,6 +26,7 @@ on:
       - Devtest
       - tf_nira_devlop_Satyam
       - hstryhandle
+      - stplsdev
 
 jobs:
   build-maven-id-repository:
